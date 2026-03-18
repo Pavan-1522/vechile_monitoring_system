@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
     <title>VehicleOS — Live Telemetry</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=JetBrains+Mono:wght@300;400;500&family=Bebas+Neue&display=swap" rel="stylesheet">
@@ -11,1125 +11,901 @@
 
     <style>
         :root {
-            --bg-base: #070d14;
-            --bg-panel: #0c1520;
-            --bg-card: #111d2b;
-            --bg-card-hover: #162232;
-            --border: rgba(0, 195, 255, 0.12);
-            --border-bright: rgba(0, 195, 255, 0.35);
-            --accent-cyan: #00c3ff;
-            --accent-teal: #00ffd4;
+            --bg-base:       #060c13;
+            --bg-card:       #0f1c2a;
+            --bg-card-hover: #142233;
+            --border:        rgba(0,195,255,0.10);
+            --border-bright: rgba(0,195,255,0.32);
+            --accent-cyan:   #00c3ff;
+            --accent-teal:   #00ffd4;
             --accent-orange: #ff6b35;
-            --accent-red: #ff2d55;
-            --accent-green: #00e676;
+            --accent-red:    #ff2d55;
+            --accent-green:  #00e676;
             --accent-yellow: #ffd60a;
-            --text-primary: #e0f0ff;
-            --text-secondary: #5a7a9a;
-            --text-muted: #2a4060;
-            --glow-cyan: 0 0 20px rgba(0, 195, 255, 0.3);
-            --glow-red: 0 0 20px rgba(255, 45, 85, 0.5);
-            --glow-green: 0 0 20px rgba(0, 230, 118, 0.3);
+            --text-primary:  #deeeff;
+            --text-secondary:#4e6e8e;
+            --text-muted:    #243850;
+            --radius:        14px;
+            --shadow:        0 4px 24px rgba(0,0,0,0.35);
+            --glow-cyan:     0 0 22px rgba(0,195,255,0.22);
+            --glow-red:      0 0 22px rgba(255,45,85,0.45);
         }
-
-        * { margin: 0; padding: 0; box-sizing: border-box; }
-
+        *, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+        html { scroll-behavior:smooth; }
         body {
-            background-color: var(--bg-base);
-            color: var(--text-primary);
-            font-family: 'Rajdhani', sans-serif;
-            min-height: 100vh;
-            overflow-x: hidden;
+            background:var(--bg-base);
+            color:var(--text-primary);
+            font-family:'Rajdhani', sans-serif;
+            min-height:100vh;
+            overflow-x:hidden;
+            -webkit-font-smoothing:antialiased;
         }
-
-        /* Animated grid background */
         body::before {
-            content: '';
-            position: fixed;
-            inset: 0;
+            content:''; position:fixed; inset:0;
             background-image:
-                linear-gradient(rgba(0,195,255,0.03) 1px, transparent 1px),
-                linear-gradient(90deg, rgba(0,195,255,0.03) 1px, transparent 1px);
-            background-size: 50px 50px;
-            pointer-events: none;
-            z-index: 0;
+                linear-gradient(rgba(0,195,255,0.025) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0,195,255,0.025) 1px, transparent 1px);
+            background-size:48px 48px;
+            pointer-events:none; z-index:0;
         }
-
-        /* Ambient top glow */
         body::after {
-            content: '';
-            position: fixed;
-            top: -200px;
-            left: 50%;
-            transform: translateX(-50%);
-            width: 800px;
-            height: 400px;
-            background: radial-gradient(ellipse, rgba(0,195,255,0.08) 0%, transparent 70%);
-            pointer-events: none;
-            z-index: 0;
+            content:''; position:fixed;
+            top:-200px; left:50%; transform:translateX(-50%);
+            width:min(900px,100vw); height:400px;
+            background:radial-gradient(ellipse, rgba(0,195,255,0.07) 0%, transparent 70%);
+            pointer-events:none; z-index:0;
         }
+        .wrapper { position:relative; z-index:1; }
 
-        .wrapper { position: relative; z-index: 1; }
+        /* Scan line */
+        .scan-line {
+            position:fixed; top:0; left:0; right:0; height:1px;
+            background:linear-gradient(90deg, transparent, var(--accent-cyan), transparent);
+            opacity:0.2; pointer-events:none; z-index:9999;
+            animation:scan 10s linear infinite;
+        }
+        @keyframes scan { from{top:0} to{top:100vh} }
 
-        /* ─── TOP NAV ─── */
+        /* ── HEADER ── */
         header {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            padding: 0 2rem;
-            height: 64px;
-            border-bottom: 1px solid var(--border);
-            background: rgba(7,13,20,0.8);
-            backdrop-filter: blur(20px);
-            position: sticky;
-            top: 0;
-            z-index: 100;
+            display:flex; align-items:center; justify-content:space-between;
+            padding:0 1.5rem; height:60px;
+            border-bottom:1px solid var(--border);
+            background:rgba(6,12,19,0.88);
+            backdrop-filter:blur(24px); -webkit-backdrop-filter:blur(24px);
+            position:sticky; top:0; z-index:200;
+            gap:10px;
         }
-
-        .logo {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-        }
-
+        .logo { display:flex; align-items:center; gap:10px; flex-shrink:0; }
         .logo-icon {
-            width: 36px;
-            height: 36px;
-            background: linear-gradient(135deg, var(--accent-cyan), var(--accent-teal));
-            border-radius: 8px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 16px;
-            color: var(--bg-base);
+            width:34px; height:34px;
+            background:linear-gradient(135deg,var(--accent-cyan),var(--accent-teal));
+            border-radius:9px;
+            display:flex; align-items:center; justify-content:center;
+            font-size:15px; color:var(--bg-base);
+            box-shadow:0 0 14px rgba(0,195,255,0.45); flex-shrink:0;
         }
-
         .logo-text {
-            font-family: 'Bebas Neue', sans-serif;
-            font-size: 22px;
-            letter-spacing: 3px;
-            color: var(--text-primary);
+            font-family:'Bebas Neue', sans-serif;
+            font-size:20px; letter-spacing:3px; line-height:1;
         }
-
         .logo-sub {
-            font-family: 'JetBrains Mono', monospace;
-            font-size: 10px;
-            color: var(--text-secondary);
-            letter-spacing: 2px;
-            margin-top: -2px;
+            font-family:'JetBrains Mono', monospace;
+            font-size:9px; color:var(--text-secondary); letter-spacing:2px;
         }
+        @media(max-width:400px){ .logo-sub{display:none} }
 
-        .header-right {
-            display: flex;
-            align-items: center;
-            gap: 20px;
-        }
-
+        .header-right { display:flex; align-items:center; gap:10px; flex-shrink:0; }
         .header-time {
-            font-family: 'JetBrains Mono', monospace;
-            font-size: 13px;
-            color: var(--accent-cyan);
+            font-family:'JetBrains Mono', monospace;
+            font-size:12px; color:var(--accent-cyan);
+            background:rgba(0,195,255,0.06);
+            border:1px solid var(--border);
+            padding:4px 10px; border-radius:6px;
+        }
+        @media(max-width:500px){ .header-time{display:none} }
+
+        .vehicle-badge {
+            display:flex; align-items:center; gap:7px;
+            padding:4px 11px; height:30px;
+            background:rgba(0,195,255,0.05);
+            border:1px solid var(--border); border-radius:6px;
+        }
+        .vehicle-badge-id {
+            font-family:'JetBrains Mono', monospace;
+            font-size:11px; color:var(--text-secondary);
+        }
+        .vehicle-badge-id span { color:var(--accent-cyan); }
+        @media(max-width:380px){ .vehicle-badge{display:none} }
+
+        .conn-badge {
+            display:flex; align-items:center; gap:6px;
+            padding:4px 12px; border-radius:20px; border:1px solid;
+            font-size:11px; font-weight:600; letter-spacing:1px;
+            font-family:'JetBrains Mono', monospace; white-space:nowrap;
+            transition:all 0.3s;
+        }
+        .conn-badge.live      { border-color:var(--accent-green);  color:var(--accent-green);  background:rgba(0,230,118,0.08); }
+        .conn-badge.offline   { border-color:var(--accent-red);    color:var(--accent-red);    background:rgba(255,45,85,0.08); }
+        .conn-badge.connecting{ border-color:var(--accent-yellow); color:var(--accent-yellow); background:rgba(255,214,10,0.08); }
+        .badge-dot { width:6px; height:6px; border-radius:50%; background:currentColor; flex-shrink:0; }
+        .conn-badge.live .badge-dot { animation:pulse-live 1.5s ease-in-out infinite; }
+        @keyframes pulse-live {
+            0%,100%{ box-shadow:0 0 0 0 currentColor; opacity:1; }
+            50%    { box-shadow:0 0 0 4px transparent; opacity:0.7; }
         }
 
-        .connection-badge {
-            display: flex;
-            align-items: center;
-            gap: 7px;
-            padding: 5px 14px;
-            border-radius: 20px;
-            border: 1px solid;
-            font-size: 12px;
-            font-weight: 600;
-            letter-spacing: 1px;
-            font-family: 'JetBrains Mono', monospace;
-        }
-
-        .connection-badge.live {
-            border-color: var(--accent-green);
-            color: var(--accent-green);
-            background: rgba(0,230,118,0.08);
-        }
-
-        .connection-badge.offline {
-            border-color: var(--accent-red);
-            color: var(--accent-red);
-            background: rgba(255,45,85,0.08);
-        }
-
-        .connection-badge.connecting {
-            border-color: var(--accent-yellow);
-            color: var(--accent-yellow);
-            background: rgba(255,214,10,0.08);
-        }
-
-        .badge-dot {
-            width: 7px;
-            height: 7px;
-            border-radius: 50%;
-            background: currentColor;
-        }
-
-        .connection-badge.live .badge-dot {
-            animation: pulse-green 1.5s ease-in-out infinite;
-        }
-
-        @keyframes pulse-green {
-            0%, 100% { opacity: 1; box-shadow: 0 0 0 0 rgba(0,230,118,0.5); }
-            50% { opacity: 0.7; box-shadow: 0 0 0 5px rgba(0,230,118,0); }
-        }
-
-        /* ─── ALERT BANNER ─── */
+        /* ── ALERT BANNER ── */
         .alert-banner {
-            display: none;
-            align-items: center;
-            justify-content: space-between;
-            padding: 12px 2rem;
-            background: linear-gradient(90deg, rgba(255,45,85,0.15), rgba(255,107,53,0.10));
-            border-bottom: 1px solid rgba(255,45,85,0.4);
-            animation: alert-pulse 0.5s ease-in-out;
+            display:none; align-items:center; justify-content:space-between;
+            flex-wrap:wrap; gap:8px;
+            padding:12px 1.5rem;
+            background:linear-gradient(90deg,rgba(255,45,85,0.16),rgba(255,107,53,0.08),transparent);
+            border-bottom:1px solid rgba(255,45,85,0.3);
+        }
+        .alert-banner.visible {
+            display:flex;
+            animation:banner-in 0.4s cubic-bezier(0.22,1,0.36,1);
+        }
+        @keyframes banner-in { from{opacity:0;transform:translateY(-10px)} to{opacity:1;transform:translateY(0)} }
+        .alert-content { display:flex; align-items:center; gap:12px; }
+        .alert-icon-wrap {
+            width:36px; height:36px; border-radius:50%;
+            background:rgba(255,45,85,0.14);
+            border:1px solid rgba(255,45,85,0.35);
+            display:flex; align-items:center; justify-content:center; flex-shrink:0;
+        }
+        .alert-icon-wrap i { font-size:15px; color:var(--accent-red); animation:blink 0.7s step-start infinite; }
+        @keyframes blink { 50%{opacity:0} }
+        .alert-title { font-size:14px; font-weight:700; color:var(--accent-red); letter-spacing:1px; }
+        .alert-desc { font-size:11px; color:rgba(255,45,85,0.6); font-family:'JetBrains Mono',monospace; margin-top:2px; }
+        .alert-timestamp {
+            font-family:'JetBrains Mono',monospace; font-size:11px;
+            color:rgba(255,45,85,0.5);
+            background:rgba(255,45,85,0.07); border:1px solid rgba(255,45,85,0.18);
+            padding:4px 10px; border-radius:6px; white-space:nowrap;
         }
 
-        .alert-banner.visible { display: flex; }
-
-        @keyframes alert-pulse {
-            from { opacity: 0; transform: translateY(-10px); }
-            to { opacity: 1; transform: translateY(0); }
-        }
-
-        .alert-content {
-            display: flex;
-            align-items: center;
-            gap: 14px;
-        }
-
-        .alert-icon {
-            font-size: 20px;
-            color: var(--accent-red);
-            animation: blink 0.8s step-start infinite;
-        }
-
-        @keyframes blink {
-            50% { opacity: 0; }
-        }
-
-        .alert-title {
-            font-size: 15px;
-            font-weight: 700;
-            color: var(--accent-red);
-            letter-spacing: 1px;
-        }
-
-        .alert-desc {
-            font-size: 13px;
-            color: rgba(255,45,85,0.7);
-            font-family: 'JetBrains Mono', monospace;
-        }
-
-        .alert-time {
-            font-family: 'JetBrains Mono', monospace;
-            font-size: 11px;
-            color: rgba(255,45,85,0.5);
-        }
-
-        /* ─── MAIN LAYOUT ─── */
+        /* ── MAIN ── */
         main {
-            padding: 1.5rem 2rem;
-            display: grid;
-            grid-template-rows: auto auto auto;
-            gap: 1.5rem;
-            max-width: 1600px;
-            margin: 0 auto;
+            padding:1.25rem 1.5rem 2.5rem;
+            display:flex; flex-direction:column; gap:1.5rem;
+            max-width:1600px; margin:0 auto;
         }
+        @media(max-width:600px){ main{padding:1rem 0.875rem 2rem; gap:1.25rem} }
 
-        /* ─── SECTION LABEL ─── */
         .section-label {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            font-size: 11px;
-            font-family: 'JetBrains Mono', monospace;
-            letter-spacing: 3px;
-            color: var(--text-secondary);
-            margin-bottom: 1rem;
-            text-transform: uppercase;
+            display:flex; align-items:center; gap:8px;
+            font-size:10px; font-family:'JetBrains Mono',monospace;
+            letter-spacing:3px; color:var(--text-secondary);
+            text-transform:uppercase; margin-bottom:0.875rem;
         }
-
         .section-label::before {
-            content: '';
-            width: 3px;
-            height: 14px;
-            background: var(--accent-cyan);
-            border-radius: 2px;
+            content:''; width:3px; height:13px;
+            background:linear-gradient(var(--accent-cyan),var(--accent-teal));
+            border-radius:2px; flex-shrink:0;
         }
 
-        /* ─── METRIC CARDS ─── */
+        /* ── METRIC CARDS ── */
         .metrics-grid {
-            display: grid;
-            grid-template-columns: repeat(4, 1fr);
-            gap: 1rem;
+            display:grid;
+            grid-template-columns:repeat(4,1fr);
+            gap:1rem;
         }
-
-        @media (max-width: 1100px) { .metrics-grid { grid-template-columns: repeat(2, 1fr); } }
-        @media (max-width: 600px) { .metrics-grid { grid-template-columns: 1fr; } }
+        @media(max-width:1100px){ .metrics-grid{grid-template-columns:repeat(2,1fr)} }
+        @media(max-width:480px) { .metrics-grid{grid-template-columns:1fr 1fr; gap:0.75rem} }
 
         .metric-card {
-            background: var(--bg-card);
-            border: 1px solid var(--border);
-            border-radius: 12px;
-            padding: 1.25rem;
-            position: relative;
-            overflow: hidden;
-            transition: border-color 0.3s, box-shadow 0.3s, transform 0.2s;
-            cursor: default;
+            background:var(--bg-card);
+            border:1px solid var(--border);
+            border-radius:var(--radius);
+            padding:1.125rem;
+            position:relative; overflow:hidden;
+            transition:border-color .3s, box-shadow .3s, transform .2s, background .2s;
+            cursor:default;
         }
-
+        /* Top accent */
         .metric-card::before {
-            content: '';
-            position: absolute;
-            top: 0; left: 0; right: 0;
-            height: 2px;
-            background: var(--card-accent, var(--accent-cyan));
+            content:''; position:absolute;
+            top:0; left:0; right:0; height:2px;
+            background:var(--card-accent, var(--accent-cyan)); opacity:.85;
         }
-
+        /* Corner glow */
+        .metric-card::after {
+            content:''; position:absolute;
+            top:0; right:0; width:80px; height:80px;
+            background:radial-gradient(circle at top right, var(--card-glow,rgba(0,195,255,0.06)), transparent 70%);
+            pointer-events:none;
+        }
         .metric-card:hover {
-            border-color: var(--border-bright);
-            box-shadow: var(--glow-cyan);
-            transform: translateY(-2px);
-            background: var(--bg-card-hover);
+            border-color:var(--border-bright);
+            box-shadow:var(--glow-cyan);
+            transform:translateY(-2px);
+            background:var(--bg-card-hover);
         }
-
         .metric-card.danger {
-            border-color: rgba(255,45,85,0.4);
-            box-shadow: var(--glow-red);
-            animation: danger-flicker 2s ease-in-out infinite;
+            border-color:rgba(255,45,85,0.45);
+            box-shadow:var(--glow-red);
+            animation:danger-pulse 2s ease-in-out infinite;
         }
-
-        @keyframes danger-flicker {
-            0%, 100% { box-shadow: 0 0 15px rgba(255,45,85,0.3); }
-            50% { box-shadow: 0 0 30px rgba(255,45,85,0.6); }
+        @keyframes danger-pulse {
+            0%,100%{ box-shadow:0 0 14px rgba(255,45,85,0.3) }
+            50%    { box-shadow:0 0 28px rgba(255,45,85,0.6) }
         }
 
         .metric-header {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            margin-bottom: 1rem;
+            display:flex; align-items:center;
+            justify-content:space-between; margin-bottom:.75rem;
         }
-
         .metric-label {
-            font-size: 11px;
-            font-family: 'JetBrains Mono', monospace;
-            letter-spacing: 2px;
-            color: var(--text-secondary);
-            text-transform: uppercase;
+            font-size:10px; font-family:'JetBrains Mono',monospace;
+            letter-spacing:2px; color:var(--text-secondary); text-transform:uppercase;
         }
-
         .metric-icon {
-            width: 34px;
-            height: 34px;
-            border-radius: 8px;
-            background: var(--icon-bg, rgba(0,195,255,0.1));
-            border: 1px solid var(--icon-border, rgba(0,195,255,0.2));
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 15px;
-            color: var(--card-accent, var(--accent-cyan));
+            width:32px; height:32px; border-radius:8px;
+            background:var(--icon-bg,rgba(0,195,255,0.09));
+            border:1px solid var(--icon-border,rgba(0,195,255,0.17));
+            display:flex; align-items:center; justify-content:center;
+            font-size:14px; color:var(--card-accent,var(--accent-cyan));
+            transition:transform .2s;
         }
-
+        .metric-card:hover .metric-icon { transform:scale(1.1); }
         .metric-value {
-            font-family: 'Bebas Neue', sans-serif;
-            font-size: 42px;
-            line-height: 1;
-            letter-spacing: 2px;
-            color: var(--text-primary);
-            margin-bottom: 0.5rem;
+            font-family:'Bebas Neue',sans-serif;
+            font-size:clamp(30px,3.5vw,44px);
+            line-height:1; letter-spacing:1px;
+            color:var(--text-primary); margin-bottom:.5rem;
         }
+        .metric-unit { font-size:clamp(13px,1.8vw,17px); color:var(--text-secondary); }
 
-        .metric-unit {
-            font-size: 16px;
-            color: var(--text-secondary);
+        .bar-wrap { display:flex; align-items:center; gap:8px; margin-top:.625rem; }
+        .bar-track {
+            flex:1; height:3px;
+            background:rgba(255,255,255,0.05);
+            border-radius:2px; overflow:hidden;
         }
-
-        .metric-footer {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            margin-top: 0.75rem;
+        .bar-fill {
+            height:100%; border-radius:2px; width:0%;
+            transition:width .7s cubic-bezier(.4,0,.2,1);
         }
-
-        .metric-bar-track {
-            flex: 1;
-            height: 3px;
-            background: rgba(255,255,255,0.05);
-            border-radius: 2px;
-            overflow: hidden;
-        }
-
-        .metric-bar-fill {
-            height: 100%;
-            background: var(--card-accent, var(--accent-cyan));
-            border-radius: 2px;
-            transition: width 0.6s cubic-bezier(0.4, 0, 0.2, 1);
-            width: 0%;
-        }
-
         .metric-trend {
-            font-size: 11px;
-            font-family: 'JetBrains Mono', monospace;
-            color: var(--text-secondary);
-            margin-left: 10px;
-            white-space: nowrap;
+            font-size:10px; font-family:'JetBrains Mono',monospace;
+            color:var(--text-secondary); white-space:nowrap;
         }
+        .sparkline-container { height:34px; margin-top:.5rem; }
+        canvas.sparkline { width:100%; height:100%; display:block; }
 
-        /* ─── STATUS CARD SPECIAL ─── */
-        .status-card { --card-accent: var(--accent-green); --icon-bg: rgba(0,230,118,0.1); --icon-border: rgba(0,230,118,0.2); }
-        .status-card.danger-state { --card-accent: var(--accent-red); --icon-bg: rgba(255,45,85,0.1); --icon-border: rgba(255,45,85,0.2); }
-
-        .status-indicator {
-            display: inline-flex;
-            align-items: center;
-            gap: 7px;
-            padding: 4px 10px;
-            border-radius: 20px;
-            font-size: 12px;
-            font-weight: 700;
-            letter-spacing: 1px;
-            margin-top: 4px;
+        /* status card */
+        .status-card {
+            --card-accent:var(--accent-green);
+            --icon-bg:rgba(0,230,118,0.09);
+            --icon-border:rgba(0,230,118,0.2);
+            --card-glow:rgba(0,230,118,0.06);
         }
-
-        .status-indicator.normal {
-            background: rgba(0,230,118,0.12);
-            border: 1px solid rgba(0,230,118,0.3);
-            color: var(--accent-green);
+        .status-pill {
+            display:inline-flex; align-items:center; gap:6px;
+            padding:5px 11px; border-radius:20px;
+            font-size:11px; font-weight:700; letter-spacing:1px;
+            font-family:'JetBrains Mono',monospace; transition:all .3s;
         }
-
-        .status-indicator.leak {
-            background: rgba(255,45,85,0.12);
-            border: 1px solid rgba(255,45,85,0.3);
-            color: var(--accent-red);
-            animation: blink 0.8s step-start infinite;
+        .status-pill.normal { background:rgba(0,230,118,0.09); border:1px solid rgba(0,230,118,0.22); color:var(--accent-green); }
+        .status-pill.leak   { background:rgba(255,45,85,0.10);  border:1px solid rgba(255,45,85,0.28); color:var(--accent-red); animation:blink .7s step-start infinite; }
+        .status-footer {
+            display:flex; justify-content:space-between; flex-wrap:wrap;
+            gap:4px; margin-top:.875rem; padding-top:.75rem;
+            border-top:1px solid var(--border);
         }
+        .mini-label { font-size:9px; font-family:'JetBrains Mono',monospace; color:var(--text-muted); letter-spacing:1px; }
+        .mini-val   { font-size:11px; font-family:'JetBrains Mono',monospace; color:var(--text-secondary); margin-top:2px; }
 
-        /* ─── BOTTOM GRID: MAP + PANELS ─── */
+        /* ── BOTTOM GRID ── */
         .bottom-grid {
-            display: grid;
-            grid-template-columns: 1fr 320px;
-            gap: 1.5rem;
+            display:grid;
+            grid-template-columns:1fr 300px;
+            gap:1.25rem; align-items:start;
         }
+        @media(max-width:1100px){ .bottom-grid{grid-template-columns:1fr} }
 
-        @media (max-width: 1200px) { .bottom-grid { grid-template-columns: 1fr; } }
-
-        /* ─── MAP ─── */
+        /* ── MAP ── */
         .map-panel {
-            background: var(--bg-card);
-            border: 1px solid var(--border);
-            border-radius: 12px;
-            overflow: hidden;
-            position: relative;
+            background:var(--bg-card);
+            border:1px solid var(--border);
+            border-radius:var(--radius); overflow:hidden;
+            box-shadow:var(--shadow);
         }
-
         .map-header {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            padding: 1rem 1.25rem;
-            border-bottom: 1px solid var(--border);
+            display:flex; align-items:center;
+            justify-content:space-between; flex-wrap:wrap; gap:8px;
+            padding:.875rem 1.125rem;
+            border-bottom:1px solid var(--border);
+            background:rgba(0,0,0,0.15);
         }
-
-        .map-title {
-            font-size: 13px;
-            font-family: 'JetBrains Mono', monospace;
-            letter-spacing: 2px;
-            color: var(--text-secondary);
-            display: flex;
-            align-items: center;
-            gap: 8px;
+        .map-title-group { display:flex; align-items:center; gap:8px; }
+        .map-live-dot {
+            width:8px; height:8px; border-radius:50%;
+            background:var(--accent-green);
+            animation:pulse-live 1.5s ease-in-out infinite;
         }
-
+        .map-title-text {
+            font-size:10px; font-family:'JetBrains Mono',monospace;
+            letter-spacing:2.5px; color:var(--text-secondary); text-transform:uppercase;
+        }
         .map-coords {
-            font-family: 'JetBrains Mono', monospace;
-            font-size: 11px;
-            color: var(--accent-cyan);
+            font-family:'JetBrains Mono',monospace; font-size:10px;
+            color:var(--accent-cyan); background:rgba(0,195,255,0.06);
+            border:1px solid var(--border); padding:4px 10px; border-radius:5px;
         }
+        @media(max-width:420px){ .map-coords{font-size:9px; padding:3px 8px} }
 
         #map {
-            height: 420px;
-            z-index: 1;
+            height:clamp(260px,42vw,440px);
+            z-index:1;
         }
+        .leaflet-tile { filter:brightness(0.52) saturate(0.42) hue-rotate(197deg); }
+        .leaflet-container { background:#060c13 !important; }
 
-        /* Dark map overlay for leaflet tiles */
-        .leaflet-tile { filter: brightness(0.6) saturate(0.5) hue-rotate(190deg); }
-
-        /* ─── RIGHT SIDE PANELS ─── */
-        .side-panels {
-            display: flex;
-            flex-direction: column;
-            gap: 1rem;
+        /* ── SIDE PANELS ── */
+        .side-panels { display:flex; flex-direction:column; gap:1rem; }
+        @media(max-width:1100px){
+            .side-panels { display:grid; grid-template-columns:1fr 1fr; gap:1rem; }
+        }
+        @media(max-width:600px){
+            .side-panels { grid-template-columns:1fr; }
         }
 
         .side-panel {
-            background: var(--bg-card);
-            border: 1px solid var(--border);
-            border-radius: 12px;
-            padding: 1.25rem;
+            background:var(--bg-card);
+            border:1px solid var(--border);
+            border-radius:var(--radius); padding:1.125rem;
+            box-shadow:var(--shadow);
         }
-
         .panel-title {
-            font-size: 11px;
-            font-family: 'JetBrains Mono', monospace;
-            letter-spacing: 3px;
-            color: var(--text-secondary);
-            text-transform: uppercase;
-            margin-bottom: 1rem;
-            display: flex;
-            align-items: center;
-            gap: 8px;
+            font-size:10px; font-family:'JetBrains Mono',monospace;
+            letter-spacing:3px; color:var(--text-secondary);
+            text-transform:uppercase; margin-bottom:1rem;
+            display:flex; align-items:center; gap:7px;
         }
 
-        /* ─── LOG FEED ─── */
+        /* Gauges */
+        .gauge-row { display:flex; justify-content:space-around; align-items:center; flex-wrap:wrap; gap:8px; }
+        .gauge-wrap { display:flex; flex-direction:column; align-items:center; gap:5px; }
+        .gauge-wrap svg { overflow:visible; }
+        .gauge-label { font-size:9px; font-family:'JetBrains Mono',monospace; color:var(--text-secondary); letter-spacing:1px; }
+
+        /* Log */
         .log-feed {
-            display: flex;
-            flex-direction: column;
-            gap: 8px;
-            max-height: 200px;
-            overflow-y: auto;
+            display:flex; flex-direction:column; gap:6px;
+            max-height:210px; overflow-y:auto;
+            scrollbar-width:thin; scrollbar-color:var(--text-muted) transparent;
         }
-
-        .log-feed::-webkit-scrollbar { width: 4px; }
-        .log-feed::-webkit-scrollbar-track { background: transparent; }
-        .log-feed::-webkit-scrollbar-thumb { background: var(--text-muted); border-radius: 4px; }
-
+        .log-feed::-webkit-scrollbar { width:3px; }
+        .log-feed::-webkit-scrollbar-thumb { background:var(--text-muted); border-radius:4px; }
         .log-item {
-            display: flex;
-            align-items: flex-start;
-            gap: 10px;
-            padding: 8px 10px;
-            border-radius: 6px;
-            background: rgba(255,255,255,0.02);
-            border: 1px solid transparent;
-            animation: log-enter 0.3s ease;
+            display:flex; align-items:flex-start; gap:9px;
+            padding:7px 9px; border-radius:7px;
+            background:rgba(255,255,255,0.015); border:1px solid transparent;
+            animation:log-enter .3s ease;
         }
+        @keyframes log-enter { from{opacity:0;transform:translateX(-6px)} to{opacity:1;transform:translateX(0)} }
+        .log-item.info  { border-color:rgba(0,195,255,0.11); }
+        .log-item.warn  { border-color:rgba(255,214,10,0.17);  background:rgba(255,214,10,0.022); }
+        .log-item.error { border-color:rgba(255,45,85,0.21);   background:rgba(255,45,85,0.028); }
+        .log-dot { width:5px; height:5px; border-radius:50%; margin-top:5px; flex-shrink:0; }
+        .log-item.info  .log-dot { background:var(--accent-cyan); }
+        .log-item.warn  .log-dot { background:var(--accent-yellow); }
+        .log-item.error .log-dot { background:var(--accent-red); box-shadow:0 0 5px var(--accent-red); }
+        .log-text { font-size:11px; color:var(--text-secondary); line-height:1.5; }
+        .log-time { font-family:'JetBrains Mono',monospace; font-size:10px; color:var(--text-muted); margin-top:2px; }
 
-        @keyframes log-enter {
-            from { opacity: 0; transform: translateX(-8px); }
-            to { opacity: 1; transform: translateX(0); }
-        }
-
-        .log-item.info { border-color: rgba(0,195,255,0.15); }
-        .log-item.warn { border-color: rgba(255,214,10,0.2); background: rgba(255,214,10,0.03); }
-        .log-item.error { border-color: rgba(255,45,85,0.25); background: rgba(255,45,85,0.04); }
-
-        .log-dot {
-            width: 6px;
-            height: 6px;
-            border-radius: 50%;
-            margin-top: 4px;
-            flex-shrink: 0;
-        }
-
-        .log-item.info .log-dot { background: var(--accent-cyan); }
-        .log-item.warn .log-dot { background: var(--accent-yellow); }
-        .log-item.error .log-dot { background: var(--accent-red); }
-
-        .log-text { font-size: 12px; color: var(--text-secondary); line-height: 1.5; }
-        .log-time { font-family: 'JetBrains Mono', monospace; font-size: 10px; color: var(--text-muted); }
-
-        /* ─── GAUGE RING ─── */
-        .gauge-container {
-            display: flex;
-            align-items: center;
-            gap: 16px;
-            justify-content: space-between;
-        }
-
-        .gauge-wrap {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            gap: 6px;
-        }
-
-        .gauge-wrap svg { overflow: visible; }
-
-        .gauge-label {
-            font-size: 10px;
-            font-family: 'JetBrains Mono', monospace;
-            color: var(--text-secondary);
-            letter-spacing: 1px;
-        }
-
-        /* ─── FOOTER STATS ─── */
+        /* ── FOOTER ── */
         .footer-bar {
-            background: var(--bg-card);
-            border: 1px solid var(--border);
-            border-radius: 12px;
-            padding: 1rem 1.5rem;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 1rem;
+            background:var(--bg-card); border:1px solid var(--border);
+            border-radius:var(--radius);
+            padding:1rem 1.5rem;
+            display:flex; align-items:center;
+            justify-content:space-between; flex-wrap:wrap; gap:1rem;
         }
-
+        .footer-stats { display:flex; align-items:center; flex-wrap:wrap; }
         .footer-stat {
-            display: flex;
-            flex-direction: column;
-            gap: 3px;
+            display:flex; flex-direction:column; gap:3px;
+            padding:0 1.25rem;
+            border-right:1px solid var(--border);
+        }
+        .footer-stat:first-child { padding-left:0; }
+        .footer-stat:last-child  { border-right:none; }
+        .f-label { font-size:9px; font-family:'JetBrains Mono',monospace; letter-spacing:2px; color:var(--text-muted); text-transform:uppercase; }
+        .f-value { font-size:14px; font-weight:600; color:var(--text-primary); }
+
+        @media(max-width:700px){
+            .footer-bar { padding:.875rem 1rem; }
+            .footer-stat { padding:0 .75rem; }
+            .f-value { font-size:13px; }
+        }
+        @media(max-width:500px){
+            .footer-stats { display:grid; grid-template-columns:1fr 1fr; gap:.75rem; width:100%; }
+            .footer-stat { border-right:none; padding:0; }
         }
 
-        .footer-stat-label {
-            font-size: 10px;
-            font-family: 'JetBrains Mono', monospace;
-            letter-spacing: 2px;
-            color: var(--text-muted);
+        /* ── TOAST ── */
+        .toast-container {
+            position:fixed; bottom:1.5rem; right:1.5rem;
+            display:flex; flex-direction:column; gap:.5rem; z-index:9999;
         }
+        @media(max-width:480px){ .toast-container{left:1rem;right:1rem;bottom:1rem} }
+        .toast {
+            display:flex; align-items:center; gap:10px;
+            padding:11px 15px;
+            background:rgba(10,20,32,0.96);
+            border:1px solid; border-radius:10px;
+            backdrop-filter:blur(20px);
+            box-shadow:0 8px 32px rgba(0,0,0,0.55);
+            animation:toast-in .35s cubic-bezier(.22,1,.36,1);
+            min-width:200px;
+        }
+        @keyframes toast-in { from{opacity:0;transform:translateY(10px) scale(.96)} to{opacity:1;transform:translateY(0) scale(1)} }
+        .toast.toast-out { animation:toast-out .3s ease forwards; }
+        @keyframes toast-out { to{opacity:0;transform:translateY(8px) scale(.95)} }
+        .toast.info  { border-color:rgba(0,195,255,0.28); }
+        .toast.warn  { border-color:rgba(255,214,10,0.28); }
+        .toast.error { border-color:rgba(255,45,85,0.32); }
+        .toast-icon { font-size:14px; flex-shrink:0; }
+        .toast.info  .toast-icon { color:var(--accent-cyan); }
+        .toast.warn  .toast-icon { color:var(--accent-yellow); }
+        .toast.error .toast-icon { color:var(--accent-red); }
+        .toast-title { font-size:12px; font-weight:700; letter-spacing:.5px; }
+        .toast.info  .toast-title { color:var(--accent-cyan); }
+        .toast.warn  .toast-title { color:var(--accent-yellow); }
+        .toast.error .toast-title { color:var(--accent-red); }
+        .toast-msg { font-size:10px; color:var(--text-secondary); font-family:'JetBrains Mono',monospace; margin-top:2px; }
 
-        .footer-stat-value {
-            font-size: 15px;
-            font-weight: 600;
-            color: var(--text-primary);
-        }
-
-        .footer-divider {
-            width: 1px;
-            height: 30px;
-            background: var(--border);
-        }
-
-        /* ─── SCAN LINE EFFECT ─── */
-        .scan-line {
-            position: fixed;
-            top: 0;
-            left: 0;
-            right: 0;
-            height: 2px;
-            background: linear-gradient(90deg, transparent, var(--accent-cyan), transparent);
-            opacity: 0.3;
-            pointer-events: none;
-            z-index: 9999;
-            animation: scan 8s linear infinite;
-        }
-
-        @keyframes scan {
-            from { top: 0; }
-            to { top: 100vh; }
-        }
-
-        /* ─── VEHICLE ID BADGE ─── */
-        .vehicle-badge {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            padding: 0 14px;
-            height: 34px;
-            background: rgba(0,195,255,0.06);
-            border: 1px solid var(--border);
-            border-radius: 6px;
-        }
-
-        .vehicle-badge-id {
-            font-family: 'JetBrains Mono', monospace;
-            font-size: 12px;
-            color: var(--text-secondary);
-        }
-
-        .vehicle-badge-id span {
-            color: var(--accent-cyan);
-            font-weight: 500;
-        }
-
-        /* ─── SPARKLINE ─── */
-        .sparkline-container {
-            height: 40px;
-            position: relative;
-            margin-top: 8px;
-        }
-
-        canvas.sparkline {
-            width: 100%;
-            height: 100%;
-        }
+        /* Utility */
+        .text-cyan   { color:var(--accent-cyan) !important; }
+        .text-green  { color:var(--accent-green) !important; }
+        .text-red    { color:var(--accent-red) !important; }
+        .text-yellow { color:var(--accent-yellow) !important; }
     </style>
 </head>
 <body>
-    <div class="scan-line"></div>
-    <div class="wrapper">
 
-        <!-- HEADER -->
-        <header>
-            <div class="logo">
-                <div class="logo-icon"><i class="fa-solid fa-truck-fast"></i></div>
-                <div>
-                    <div class="logo-text">VehicleOS</div>
-                    <div class="logo-sub">TELEMETRY COMMAND CENTER</div>
-                </div>
-            </div>
+<div class="scan-line"></div>
+<div class="wrapper">
 
-            <div class="header-right">
-                <div class="vehicle-badge">
-                    <i class="fa-solid fa-hashtag" style="font-size:10px;color:var(--text-muted)"></i>
-                    <div class="vehicle-badge-id">UNIT — <span id="vehicle-id">VH-0042</span></div>
-                </div>
-                <div class="header-time" id="clock">--:--:--</div>
-                <div class="connection-badge connecting" id="connection-badge">
-                    <div class="badge-dot"></div>
-                    <span id="connection-label">CONNECTING</span>
-                </div>
-            </div>
-        </header>
-
-        <!-- ALERT BANNER -->
-        <div class="alert-banner" id="alert-banner">
-            <div class="alert-content">
-                <i class="fa-solid fa-triangle-exclamation alert-icon"></i>
-                <div>
-                    <div class="alert-title">⚠ CRITICAL — FUEL LEAK DETECTED</div>
-                    <div class="alert-desc">Abnormal fuel sensor reading. Immediate inspection required.</div>
-                </div>
-            </div>
-            <div class="alert-time" id="alert-time">--</div>
-        </div>
-
-        <!-- MAIN CONTENT -->
-        <main>
-
-            <!-- METRICS ROW -->
+    <!-- HEADER -->
+    <header>
+        <div class="logo">
+            <div class="logo-icon"><i class="fa-solid fa-truck-fast"></i></div>
             <div>
-                <div class="section-label">Real-Time Sensors</div>
-                <div class="metrics-grid">
-
-                    <!-- Engine Temp -->
-                    <div class="metric-card" style="--card-accent:#ff6b35;--icon-bg:rgba(255,107,53,0.1);--icon-border:rgba(255,107,53,0.2)">
-                        <div class="metric-header">
-                            <span class="metric-label">Engine Temp</span>
-                            <div class="metric-icon">
-                                <i class="fa-solid fa-temperature-three-quarters"></i>
-                            </div>
-                        </div>
-                        <div class="metric-value" id="engine-temp">--<span class="metric-unit">°C</span></div>
-                        <div class="metric-footer">
-                            <div class="metric-bar-track">
-                                <div class="metric-bar-fill" id="temp-bar" style="--card-accent:#ff6b35"></div>
-                            </div>
-                            <span class="metric-trend" id="temp-status">—</span>
-                        </div>
-                        <div class="sparkline-container">
-                            <canvas class="sparkline" id="temp-spark"></canvas>
-                        </div>
-                    </div>
-
-                    <!-- Battery Voltage -->
-                    <div class="metric-card" style="--card-accent:#00ffd4;--icon-bg:rgba(0,255,212,0.1);--icon-border:rgba(0,255,212,0.2)">
-                        <div class="metric-header">
-                            <span class="metric-label">Battery</span>
-                            <div class="metric-icon" style="color:#00ffd4">
-                                <i class="fa-solid fa-car-battery"></i>
-                            </div>
-                        </div>
-                        <div class="metric-value" id="battery-volts">--<span class="metric-unit">V</span></div>
-                        <div class="metric-footer">
-                            <div class="metric-bar-track">
-                                <div class="metric-bar-fill" id="battery-bar" style="background:var(--accent-teal)"></div>
-                            </div>
-                            <span class="metric-trend" id="battery-status">—</span>
-                        </div>
-                        <div class="sparkline-container">
-                            <canvas class="sparkline" id="battery-spark"></canvas>
-                        </div>
-                    </div>
-
-                    <!-- Fuel Sensor -->
-                    <div class="metric-card" id="fuel-card" style="--card-accent:#ffd60a;--icon-bg:rgba(255,214,10,0.1);--icon-border:rgba(255,214,10,0.2)">
-                        <div class="metric-header">
-                            <span class="metric-label">Fuel Dist.</span>
-                            <div class="metric-icon" style="color:#ffd60a">
-                                <i class="fa-solid fa-gas-pump"></i>
-                            </div>
-                        </div>
-                        <div class="metric-value" id="fuel-dist">--<span class="metric-unit">cm</span></div>
-                        <div class="metric-footer">
-                            <div class="metric-bar-track">
-                                <div class="metric-bar-fill" id="fuel-bar" style="background:var(--accent-yellow)"></div>
-                            </div>
-                            <span class="metric-trend" id="fuel-status">—</span>
-                        </div>
-                        <div class="sparkline-container">
-                            <canvas class="sparkline" id="fuel-spark"></canvas>
-                        </div>
-                    </div>
-
-                    <!-- System Status -->
-                    <div class="metric-card status-card" id="status-card" style="--card-accent:var(--accent-green)">
-                        <div class="metric-header">
-                            <span class="metric-label">System Status</span>
-                            <div class="metric-icon" id="status-icon-box">
-                                <i class="fa-solid fa-shield-check" id="shield-icon"></i>
-                            </div>
-                        </div>
-                        <div style="margin-bottom: 8px">
-                            <div id="status-indicator" class="status-indicator normal">
-                                <span id="status-dot">●</span>
-                                <span id="system-status">NORMAL</span>
-                            </div>
-                        </div>
-                        <div class="metric-footer" style="margin-top:1rem">
-                            <div>
-                                <div style="font-size:10px;color:var(--text-muted);font-family:'JetBrains Mono',monospace;letter-spacing:1px">LAST CHECK</div>
-                                <div style="font-size:12px;color:var(--text-secondary);font-family:'JetBrains Mono',monospace" id="last-check">—</div>
-                            </div>
-                            <div style="text-align:right">
-                                <div style="font-size:10px;color:var(--text-muted);font-family:'JetBrains Mono',monospace;letter-spacing:1px">UPTIME</div>
-                                <div style="font-size:12px;color:var(--accent-green);font-family:'JetBrains Mono',monospace" id="uptime">00:00:00</div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
+                <div class="logo-text">VehicleOS</div>
+                <div class="logo-sub">TELEMETRY CENTER</div>
             </div>
-
-            <!-- MAP + SIDE PANELS -->
-            <div class="bottom-grid">
-                <div class="map-panel">
-                    <div class="map-header">
-                        <div class="map-title">
-                            <i class="fa-solid fa-location-dot" style="color:var(--accent-cyan)"></i>
-                            LIVE TRACKING
-                        </div>
-                        <div class="map-coords" id="map-coords">Awaiting GPS signal...</div>
-                    </div>
-                    <div id="map"></div>
-                </div>
-
-                <div class="side-panels">
-                    <!-- Mini Gauges -->
-                    <div class="side-panel">
-                        <div class="panel-title"><i class="fa-solid fa-gauge-high" style="color:var(--accent-cyan)"></i> DIAGNOSTICS</div>
-                        <div class="gauge-container">
-                            <div class="gauge-wrap">
-                                <svg width="80" height="80" viewBox="0 0 80 80">
-                                    <circle cx="40" cy="40" r="30" fill="none" stroke="rgba(255,255,255,0.04)" stroke-width="6"/>
-                                    <circle cx="40" cy="40" r="30" fill="none" stroke="#ff6b35" stroke-width="6"
-                                        stroke-dasharray="188.4" stroke-dashoffset="188.4"
-                                        stroke-linecap="round" transform="rotate(-90 40 40)"
-                                        id="gauge-temp-circle" style="transition:stroke-dashoffset 0.6s ease"/>
-                                    <text x="40" y="37" text-anchor="middle" fill="var(--text-primary)" font-family="Bebas Neue" font-size="16" id="gauge-temp-val">--</text>
-                                    <text x="40" y="50" text-anchor="middle" fill="var(--text-secondary)" font-family="JetBrains Mono" font-size="7">°C</text>
-                                </svg>
-                                <span class="gauge-label">TEMP</span>
-                            </div>
-                            <div class="gauge-wrap">
-                                <svg width="80" height="80" viewBox="0 0 80 80">
-                                    <circle cx="40" cy="40" r="30" fill="none" stroke="rgba(255,255,255,0.04)" stroke-width="6"/>
-                                    <circle cx="40" cy="40" r="30" fill="none" stroke="#00ffd4" stroke-width="6"
-                                        stroke-dasharray="188.4" stroke-dashoffset="188.4"
-                                        stroke-linecap="round" transform="rotate(-90 40 40)"
-                                        id="gauge-batt-circle" style="transition:stroke-dashoffset 0.6s ease"/>
-                                    <text x="40" y="37" text-anchor="middle" fill="var(--text-primary)" font-family="Bebas Neue" font-size="16" id="gauge-batt-val">--</text>
-                                    <text x="40" y="50" text-anchor="middle" fill="var(--text-secondary)" font-family="JetBrains Mono" font-size="7">VOLTS</text>
-                                </svg>
-                                <span class="gauge-label">BATTERY</span>
-                            </div>
-                            <div class="gauge-wrap">
-                                <svg width="80" height="80" viewBox="0 0 80 80">
-                                    <circle cx="40" cy="40" r="30" fill="none" stroke="rgba(255,255,255,0.04)" stroke-width="6"/>
-                                    <circle cx="40" cy="40" r="30" fill="none" stroke="#ffd60a" stroke-width="6"
-                                        stroke-dasharray="188.4" stroke-dashoffset="188.4"
-                                        stroke-linecap="round" transform="rotate(-90 40 40)"
-                                        id="gauge-fuel-circle" style="transition:stroke-dashoffset 0.6s ease"/>
-                                    <text x="40" y="37" text-anchor="middle" fill="var(--text-primary)" font-family="Bebas Neue" font-size="16" id="gauge-fuel-val">--</text>
-                                    <text x="40" y="50" text-anchor="middle" fill="var(--text-secondary)" font-family="JetBrains Mono" font-size="7">CM</text>
-                                </svg>
-                                <span class="gauge-label">FUEL DIST</span>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Event Log -->
-                    <div class="side-panel" style="flex:1">
-                        <div class="panel-title"><i class="fa-solid fa-terminal" style="color:var(--accent-cyan)"></i> EVENT LOG</div>
-                        <div class="log-feed" id="log-feed">
-                            <div class="log-item info">
-                                <div class="log-dot"></div>
-                                <div>
-                                    <div class="log-text">Dashboard initialized</div>
-                                    <div class="log-time" id="init-time">--</div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
+        </div>
+        <div class="header-right">
+            <div class="vehicle-badge">
+                <i class="fa-solid fa-hashtag" style="font-size:9px;color:var(--text-muted)"></i>
+                <div class="vehicle-badge-id">UNIT — <span>VH-0042</span></div>
             </div>
-
-            <!-- FOOTER STATS -->
-            <div class="footer-bar">
-                <div class="footer-stat">
-                    <div class="footer-stat-label">DATA POINTS</div>
-                    <div class="footer-stat-value" id="data-count">0</div>
-                </div>
-                <div class="footer-divider"></div>
-                <div class="footer-stat">
-                    <div class="footer-stat-label">LAST UPDATE</div>
-                    <div class="footer-stat-value" id="last-update">—</div>
-                </div>
-                <div class="footer-divider"></div>
-                <div class="footer-stat">
-                    <div class="footer-stat-label">GPS SIGNAL</div>
-                    <div class="footer-stat-value" id="gps-signal" style="color:var(--accent-green)">ACTIVE</div>
-                </div>
-                <div class="footer-divider"></div>
-                <div class="footer-stat">
-                    <div class="footer-stat-label">ALERT COUNT</div>
-                    <div class="footer-stat-value" id="alert-count" style="color:var(--accent-red)">0</div>
-                </div>
-                <div class="footer-divider"></div>
-                <div class="footer-stat">
-                    <div class="footer-stat-label">FIREBASE DB</div>
-                    <div class="footer-stat-value" style="color:var(--accent-cyan)">vechile-monitoring-system</div>
-                </div>
+            <div class="header-time" id="clock">--:--:--</div>
+            <div class="conn-badge connecting" id="conn-badge">
+                <div class="badge-dot"></div>
+                <span id="conn-label">CONNECTING</span>
             </div>
+        </div>
+    </header>
 
-        </main>
+    <!-- ALERT BANNER -->
+    <div class="alert-banner" id="alert-banner">
+        <div class="alert-content">
+            <div class="alert-icon-wrap">
+                <i class="fa-solid fa-triangle-exclamation"></i>
+            </div>
+            <div>
+                <div class="alert-title">CRITICAL — FUEL LEAK DETECTED</div>
+                <div class="alert-desc">Sensor anomaly. Immediate inspection required.</div>
+            </div>
+        </div>
+        <div class="alert-timestamp" id="alert-time">--:--:--</div>
     </div>
 
-    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <main>
 
-    <script type="module">
-        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
-        import { getDatabase, ref, onValue } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js";
+        <!-- SENSOR CARDS -->
+        <div>
+            <div class="section-label">Real-Time Sensors</div>
+            <div class="metrics-grid">
 
-        // ── Firebase Config ──
-        const firebaseConfig = {
-            apiKey: "AIzaSyC6mh41MmVgLtO9Cj7XagS08eP58QgK484",
-            authDomain: "vechile-monitoring-system.firebaseapp.com",
-            databaseURL: "https://vechile-monitoring-system-default-rtdb.firebaseio.com",
-            projectId: "vechile-monitoring-system",
-            storageBucket: "vechile-monitoring-system.firebasestorage.app",
-            messagingSenderId: "362588370409",
-            appId: "1:362588370409:web:ef7a498b31bcabcb77c778",
-            measurementId: "G-E6GSGX58KQ"
-        };
+                <!-- Engine Temp -->
+                <div class="metric-card" style="--card-accent:#ff6b35;--icon-bg:rgba(255,107,53,0.09);--icon-border:rgba(255,107,53,0.2);--card-glow:rgba(255,107,53,0.06)">
+                    <div class="metric-header">
+                        <span class="metric-label">Engine Temp</span>
+                        <div class="metric-icon"><i class="fa-solid fa-temperature-three-quarters"></i></div>
+                    </div>
+                    <div class="metric-value" id="engine-temp">--<span class="metric-unit">°C</span></div>
+                    <div class="bar-wrap">
+                        <div class="bar-track"><div class="bar-fill" id="temp-bar" style="background:#ff6b35;box-shadow:0 0 5px #ff6b35"></div></div>
+                        <span class="metric-trend" id="temp-status">—</span>
+                    </div>
+                    <div class="sparkline-container"><canvas class="sparkline" id="temp-spark"></canvas></div>
+                </div>
 
-        const app = initializeApp(firebaseConfig);
-        const database = getDatabase(app);
+                <!-- Battery -->
+                <div class="metric-card" style="--card-accent:#00ffd4;--icon-bg:rgba(0,255,212,0.09);--icon-border:rgba(0,255,212,0.2);--card-glow:rgba(0,255,212,0.06)">
+                    <div class="metric-header">
+                        <span class="metric-label">Battery</span>
+                        <div class="metric-icon" style="color:#00ffd4"><i class="fa-solid fa-car-battery"></i></div>
+                    </div>
+                    <div class="metric-value" id="battery-volts">--<span class="metric-unit">V</span></div>
+                    <div class="bar-wrap">
+                        <div class="bar-track"><div class="bar-fill" id="battery-bar" style="background:#00ffd4;box-shadow:0 0 5px #00ffd4"></div></div>
+                        <span class="metric-trend" id="battery-status">—</span>
+                    </div>
+                    <div class="sparkline-container"><canvas class="sparkline" id="battery-spark"></canvas></div>
+                </div>
 
-        // ── Clock ──
-        function updateClock() {
-            const now = new Date();
-            document.getElementById('clock').textContent = now.toTimeString().split(' ')[0];
-        }
-        setInterval(updateClock, 1000);
-        updateClock();
-        document.getElementById('init-time').textContent = new Date().toTimeString().split(' ')[0];
+                <!-- Fuel -->
+                <div class="metric-card" id="fuel-card" style="--card-accent:#ffd60a;--icon-bg:rgba(255,214,10,0.09);--icon-border:rgba(255,214,10,0.2);--card-glow:rgba(255,214,10,0.06)">
+                    <div class="metric-header">
+                        <span class="metric-label">Fuel Dist.</span>
+                        <div class="metric-icon" style="color:#ffd60a"><i class="fa-solid fa-gas-pump"></i></div>
+                    </div>
+                    <div class="metric-value" id="fuel-dist">--<span class="metric-unit">cm</span></div>
+                    <div class="bar-wrap">
+                        <div class="bar-track"><div class="bar-fill" id="fuel-bar" style="background:#ffd60a;box-shadow:0 0 5px #ffd60a"></div></div>
+                        <span class="metric-trend" id="fuel-status">—</span>
+                    </div>
+                    <div class="sparkline-container"><canvas class="sparkline" id="fuel-spark"></canvas></div>
+                </div>
 
-        // ── Uptime ──
-        let startTime = Date.now();
-        let alertCount = 0;
-        let dataCount = 0;
-        setInterval(() => {
-            const elapsed = Date.now() - startTime;
-            const h = Math.floor(elapsed / 3600000).toString().padStart(2,'0');
-            const m = Math.floor((elapsed % 3600000) / 60000).toString().padStart(2,'0');
-            const s = Math.floor((elapsed % 60000) / 1000).toString().padStart(2,'0');
-            document.getElementById('uptime').textContent = `${h}:${m}:${s}`;
-        }, 1000);
+                <!-- Status -->
+                <div class="metric-card status-card" id="status-card">
+                    <div class="metric-header">
+                        <span class="metric-label">System Status</span>
+                        <div class="metric-icon" id="status-icon-box">
+                            <i class="fa-solid fa-shield-check" id="shield-icon"></i>
+                        </div>
+                    </div>
+                    <div id="status-indicator" class="status-pill normal">
+                        <i class="fa-solid fa-circle" style="font-size:7px"></i>
+                        <span id="system-status">NORMAL</span>
+                    </div>
+                    <div class="status-footer">
+                        <div>
+                            <div class="mini-label">Last Check</div>
+                            <div class="mini-val" id="last-check">—</div>
+                        </div>
+                        <div style="text-align:right">
+                            <div class="mini-label">Uptime</div>
+                            <div class="mini-val text-green" id="uptime">00:00:00</div>
+                        </div>
+                    </div>
+                </div>
 
-        // ── Map ──
-        const map = L.map('map').setView([0, 0], 2);
-        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-            attribution: '© OpenStreetMap contributors'
-        }).addTo(map);
+            </div>
+        </div>
 
-        const truckIcon = L.divIcon({
-            className: '',
-            html: `<div style="
-                width:36px;height:36px;
-                background:linear-gradient(135deg,#00c3ff,#00ffd4);
-                border-radius:50%;
-                display:flex;align-items:center;justify-content:center;
-                font-size:16px;color:#070d14;
-                box-shadow:0 0 15px rgba(0,195,255,0.7);
-                border:2px solid rgba(0,195,255,0.5);
-            "><i class='fa-solid fa-truck-fast'></i></div>`,
-            iconSize: [36, 36],
-            iconAnchor: [18, 18],
-            popupAnchor: [0, -20]
-        });
+        <!-- MAP + PANELS -->
+        <div class="bottom-grid">
 
-        let vehicleMarker = L.marker([0, 0], { icon: truckIcon }).addTo(map)
-            .bindPopup("<b>Vehicle</b><br>Awaiting GPS data...");
-        let firstLocationUpdate = true;
+            <div class="map-panel">
+                <div class="map-header">
+                    <div class="map-title-group">
+                        <div class="map-live-dot"></div>
+                        <span class="map-title-text">Live GPS Tracking</span>
+                    </div>
+                    <div class="map-coords" id="map-coords">Awaiting signal…</div>
+                </div>
+                <div id="map"></div>
+            </div>
 
-        // ── Sparkline data ──
-        const sparkData = { temp: [], battery: [], fuel: [] };
-        const MAX_SPARK = 20;
+            <div class="side-panels">
 
-        function drawSparkline(canvasId, data, color) {
-            const canvas = document.getElementById(canvasId);
-            if (!canvas) return;
-            const ctx = canvas.getContext('2d');
-            canvas.width = canvas.offsetWidth || 200;
-            canvas.height = canvas.offsetHeight || 40;
-            ctx.clearRect(0, 0, canvas.width, canvas.height);
-            if (data.length < 2) return;
+                <!-- Diagnostics -->
+                <div class="side-panel">
+                    <div class="panel-title">
+                        <i class="fa-solid fa-gauge-high text-cyan"></i> Diagnostics
+                    </div>
+                    <div class="gauge-row">
+                        <div class="gauge-wrap">
+                            <svg width="74" height="74" viewBox="0 0 74 74">
+                                <circle cx="37" cy="37" r="27" fill="none" stroke="rgba(255,255,255,0.04)" stroke-width="5.5"/>
+                                <circle cx="37" cy="37" r="27" fill="none" stroke="#ff6b35" stroke-width="5.5"
+                                    stroke-dasharray="169.6" stroke-dashoffset="169.6" stroke-linecap="round"
+                                    transform="rotate(-90 37 37)" id="g-temp"
+                                    style="transition:stroke-dashoffset .7s ease;filter:drop-shadow(0 0 4px #ff6b3555)"/>
+                                <text x="37" y="34" text-anchor="middle" fill="#deeeff" font-family="Bebas Neue" font-size="14" id="gv-temp">--</text>
+                                <text x="37" y="46" text-anchor="middle" fill="#4e6e8e" font-family="JetBrains Mono" font-size="6">°C</text>
+                            </svg>
+                            <span class="gauge-label">TEMP</span>
+                        </div>
+                        <div class="gauge-wrap">
+                            <svg width="74" height="74" viewBox="0 0 74 74">
+                                <circle cx="37" cy="37" r="27" fill="none" stroke="rgba(255,255,255,0.04)" stroke-width="5.5"/>
+                                <circle cx="37" cy="37" r="27" fill="none" stroke="#00ffd4" stroke-width="5.5"
+                                    stroke-dasharray="169.6" stroke-dashoffset="169.6" stroke-linecap="round"
+                                    transform="rotate(-90 37 37)" id="g-batt"
+                                    style="transition:stroke-dashoffset .7s ease;filter:drop-shadow(0 0 4px #00ffd455)"/>
+                                <text x="37" y="34" text-anchor="middle" fill="#deeeff" font-family="Bebas Neue" font-size="14" id="gv-batt">--</text>
+                                <text x="37" y="46" text-anchor="middle" fill="#4e6e8e" font-family="JetBrains Mono" font-size="6">V</text>
+                            </svg>
+                            <span class="gauge-label">BATTERY</span>
+                        </div>
+                        <div class="gauge-wrap">
+                            <svg width="74" height="74" viewBox="0 0 74 74">
+                                <circle cx="37" cy="37" r="27" fill="none" stroke="rgba(255,255,255,0.04)" stroke-width="5.5"/>
+                                <circle cx="37" cy="37" r="27" fill="none" stroke="#ffd60a" stroke-width="5.5"
+                                    stroke-dasharray="169.6" stroke-dashoffset="169.6" stroke-linecap="round"
+                                    transform="rotate(-90 37 37)" id="g-fuel"
+                                    style="transition:stroke-dashoffset .7s ease;filter:drop-shadow(0 0 4px #ffd60a55)"/>
+                                <text x="37" y="34" text-anchor="middle" fill="#deeeff" font-family="Bebas Neue" font-size="14" id="gv-fuel">--</text>
+                                <text x="37" y="46" text-anchor="middle" fill="#4e6e8e" font-family="JetBrains Mono" font-size="6">CM</text>
+                            </svg>
+                            <span class="gauge-label">FUEL</span>
+                        </div>
+                    </div>
+                </div>
 
-            const min = Math.min(...data);
-            const max = Math.max(...data);
-            const range = max - min || 1;
-            const w = canvas.width;
-            const h = canvas.height;
-            const step = w / (data.length - 1);
+                <!-- Event Log -->
+                <div class="side-panel" style="flex:1">
+                    <div class="panel-title">
+                        <i class="fa-solid fa-terminal text-cyan"></i> Event Log
+                    </div>
+                    <div class="log-feed" id="log-feed">
+                        <div class="log-item info">
+                            <div class="log-dot"></div>
+                            <div>
+                                <div class="log-text">Dashboard initialized</div>
+                                <div class="log-time" id="init-time">--</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
 
-            ctx.beginPath();
-            data.forEach((v, i) => {
-                const x = i * step;
-                const y = h - ((v - min) / range) * (h - 4) - 2;
-                i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
-            });
+        <!-- FOOTER -->
+        <div class="footer-bar">
+            <div class="footer-stats">
+                <div class="footer-stat">
+                    <div class="f-label">Data Points</div>
+                    <div class="f-value text-cyan" id="data-count">0</div>
+                </div>
+                <div class="footer-stat">
+                    <div class="f-label">Last Update</div>
+                    <div class="f-value" id="last-update">—</div>
+                </div>
+                <div class="footer-stat">
+                    <div class="f-label">GPS Signal</div>
+                    <div class="f-value text-green" id="gps-signal">ACTIVE</div>
+                </div>
+                <div class="footer-stat">
+                    <div class="f-label">Alerts Fired</div>
+                    <div class="f-value text-red" id="alert-count">0</div>
+                </div>
+                <div class="footer-stat">
+                    <div class="f-label">Firebase DB</div>
+                    <div class="f-value text-cyan" style="font-size:11px">vechile-monitoring</div>
+                </div>
+            </div>
+        </div>
 
-            const grad = ctx.createLinearGradient(0, 0, w, 0);
-            grad.addColorStop(0, color + '44');
-            grad.addColorStop(1, color);
-            ctx.strokeStyle = grad;
-            ctx.lineWidth = 1.5;
-            ctx.stroke();
-        }
+    </main>
+</div>
 
-        // ── Log helper ──
-        function addLog(text, type = 'info') {
-            const feed = document.getElementById('log-feed');
-            const item = document.createElement('div');
-            item.className = `log-item ${type}`;
-            const time = new Date().toTimeString().split(' ')[0];
-            item.innerHTML = `<div class="log-dot"></div><div><div class="log-text">${text}</div><div class="log-time">${time}</div></div>`;
-            feed.insertBefore(item, feed.firstChild);
-            if (feed.children.length > 20) feed.lastChild.remove();
-        }
+<div class="toast-container" id="toast-container"></div>
 
-        // ── Gauge updater ──
-        function updateGauge(circleId, valId, value, min, max) {
-            const pct = Math.min(Math.max((value - min) / (max - min), 0), 1);
-            const circ = 188.4;
-            const offset = circ - pct * circ;
-            const el = document.getElementById(circleId);
-            if (el) el.style.strokeDashoffset = offset;
-            const valEl = document.getElementById(valId);
-            if (valEl) valEl.textContent = value;
-        }
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+    import { getDatabase, ref, onValue } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js";
 
-        // ── Firebase listener ──
-        let prevLeakState = null;
+    const app = initializeApp({
+        apiKey:"AIzaSyC6mh41MmVgLtO9Cj7XagS08eP58QgK484",
+        authDomain:"vechile-monitoring-system.firebaseapp.com",
+        databaseURL:"https://vechile-monitoring-system-default-rtdb.firebaseio.com",
+        projectId:"vechile-monitoring-system",
+        storageBucket:"vechile-monitoring-system.firebasestorage.app",
+        messagingSenderId:"362588370409",
+        appId:"1:362588370409:web:ef7a498b31bcabcb77c778"
+    });
+    const db = getDatabase(app);
 
-        onValue(ref(database, 'Vehicle'), (snapshot) => {
-            const data = snapshot.val();
-            if (!data) return;
+    // Clock
+    setInterval(() => {
+        document.getElementById('clock').textContent = new Date().toTimeString().slice(0,8);
+    }, 1000);
+    document.getElementById('clock').textContent = new Date().toTimeString().slice(0,8);
+    document.getElementById('init-time').textContent = new Date().toTimeString().slice(0,8);
 
-            dataCount++;
-            document.getElementById('data-count').textContent = dataCount;
+    // Uptime
+    const t0 = Date.now();
+    let alertCount = 0, dataCount = 0;
+    setInterval(() => {
+        const e = Date.now()-t0;
+        const pad = n => String(n).padStart(2,'0');
+        document.getElementById('uptime').textContent =
+            `${pad(Math.floor(e/3600000))}:${pad(Math.floor((e%3600000)/60000))}:${pad(Math.floor((e%60000)/1000))}`;
+    }, 1000);
 
-            const now = new Date().toTimeString().split(' ')[0];
-            document.getElementById('last-update').textContent = now;
-            document.getElementById('last-check').textContent = now;
+    // Toast
+    function toast(title, msg, type='info') {
+        const icons = { info:'fa-circle-info', warn:'fa-triangle-exclamation', error:'fa-circle-xmark' };
+        const c = document.getElementById('toast-container');
+        const el = document.createElement('div');
+        el.className = `toast ${type}`;
+        el.innerHTML = `<i class="fa-solid ${icons[type]} toast-icon"></i>
+            <div><div class="toast-title">${title}</div><div class="toast-msg">${msg}</div></div>`;
+        c.appendChild(el);
+        setTimeout(() => { el.classList.add('toast-out'); setTimeout(()=>el.remove(),350); }, 4200);
+    }
 
-            // Connection badge
-            const badge = document.getElementById('connection-badge');
-            const label = document.getElementById('connection-label');
-            badge.className = 'connection-badge live';
-            label.textContent = 'LIVE';
+    // Map
+    const map = L.map('map').setView([0,0],2);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap'}).addTo(map);
+    const truckIcon = L.divIcon({
+        className:'',
+        html:`<div style="width:40px;height:40px;background:linear-gradient(135deg,#00c3ff,#00ffd4);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:17px;color:#060c13;box-shadow:0 0 18px rgba(0,195,255,0.75),0 0 6px rgba(0,195,255,0.4);border:2px solid rgba(0,195,255,0.55)"><i class='fa-solid fa-truck-fast'></i></div>`,
+        iconSize:[40,40], iconAnchor:[20,20], popupAnchor:[0,-22]
+    });
+    let marker = L.marker([0,0],{icon:truckIcon}).addTo(map).bindPopup('<b>VH-0042</b><br>Awaiting GPS…');
+    let firstLoc = true;
 
-            // Engine Temp
-            const temp = parseFloat(data.EngineTemp);
-            document.getElementById('engine-temp').innerHTML = `${temp}<span class="metric-unit">°C</span>`;
-            const tempPct = Math.min(temp / 120 * 100, 100);
-            document.getElementById('temp-bar').style.width = tempPct + '%';
-            document.getElementById('temp-status').textContent = temp > 90 ? '▲ HIGH' : temp < 40 ? '▼ LOW' : '◆ OK';
-            updateGauge('gauge-temp-circle', 'gauge-temp-val', temp, 0, 120);
-            sparkData.temp.push(temp);
-            if (sparkData.temp.length > MAX_SPARK) sparkData.temp.shift();
-            drawSparkline('temp-spark', sparkData.temp, '#ff6b35');
+    // Sparkline
+    const sparkData = {temp:[],battery:[],fuel:[]};
+    const MAX_SP = 24;
+    function drawSpark(id, data, color) {
+        const c = document.getElementById(id);
+        if (!c) return;
+        c.width  = c.offsetWidth  || 200;
+        c.height = c.offsetHeight || 34;
+        const ctx = c.getContext('2d');
+        ctx.clearRect(0,0,c.width,c.height);
+        if (data.length < 2) return;
+        const mn=Math.min(...data), mx=Math.max(...data), r=mx-mn||1;
+        const w=c.width, h=c.height, step=w/(data.length-1);
+        const pts = data.map((v,i)=>[i*step, h-((v-mn)/r)*(h-4)-2]);
 
-            // Battery
-            const batt = parseFloat(data.BatteryVolts);
-            document.getElementById('battery-volts').innerHTML = `${batt}<span class="metric-unit">V</span>`;
-            const battPct = Math.min((batt - 11) / 3 * 100, 100);
-            document.getElementById('battery-bar').style.width = battPct + '%';
-            document.getElementById('battery-status').textContent = batt < 11.5 ? '▼ LOW' : '◆ OK';
-            updateGauge('gauge-batt-circle', 'gauge-batt-val', batt, 10, 15);
-            sparkData.battery.push(batt);
-            if (sparkData.battery.length > MAX_SPARK) sparkData.battery.shift();
-            drawSparkline('battery-spark', sparkData.battery, '#00ffd4');
+        // Area
+        ctx.beginPath();
+        pts.forEach(([x,y],i)=>i===0?ctx.moveTo(x,y):ctx.lineTo(x,y));
+        ctx.lineTo(w,h); ctx.lineTo(0,h); ctx.closePath();
+        const ag=ctx.createLinearGradient(0,0,0,h);
+        ag.addColorStop(0,color+'20'); ag.addColorStop(1,color+'00');
+        ctx.fillStyle=ag; ctx.fill();
 
-            // Fuel
-            const fuel = parseFloat(data.FuelDist_cm);
-            document.getElementById('fuel-dist').innerHTML = `${fuel}<span class="metric-unit">cm</span>`;
-            const fuelPct = Math.min(fuel / 50 * 100, 100);
-            document.getElementById('fuel-bar').style.width = fuelPct + '%';
-            document.getElementById('fuel-status').textContent = fuel < 5 ? '▲ ALERT' : '◆ OK';
-            updateGauge('gauge-fuel-circle', 'gauge-fuel-val', fuel, 0, 50);
-            sparkData.fuel.push(fuel);
-            if (sparkData.fuel.length > MAX_SPARK) sparkData.fuel.shift();
-            drawSparkline('fuel-spark', sparkData.fuel, '#ffd60a');
+        // Line
+        ctx.beginPath();
+        pts.forEach(([x,y],i)=>i===0?ctx.moveTo(x,y):ctx.lineTo(x,y));
+        const lg=ctx.createLinearGradient(0,0,w,0);
+        lg.addColorStop(0,color+'44'); lg.addColorStop(1,color);
+        ctx.strokeStyle=lg; ctx.lineWidth=1.5; ctx.lineJoin='round'; ctx.stroke();
 
-            // Leak Alert
-            if (data.FuelLeakAlert === true) {
-                document.getElementById('alert-banner').classList.add('visible');
-                document.getElementById('alert-time').textContent = now;
-                document.getElementById('system-status').textContent = 'LEAK DETECTED';
-                document.getElementById('status-indicator').className = 'status-indicator leak';
-                document.getElementById('shield-icon').className = 'fa-solid fa-triangle-exclamation';
-                document.getElementById('status-card').classList.add('danger');
-                document.getElementById('fuel-card').classList.add('danger');
+        // End dot
+        ctx.beginPath();
+        ctx.arc(pts[pts.length-1][0],pts[pts.length-1][1],2.5,0,Math.PI*2);
+        ctx.fillStyle=color; ctx.fill();
+    }
 
-                if (prevLeakState !== true) {
-                    alertCount++;
-                    document.getElementById('alert-count').textContent = alertCount;
-                    addLog('⚠ FUEL LEAK DETECTED — sensor reading abnormal', 'error');
-                }
-            } else {
-                document.getElementById('alert-banner').classList.remove('visible');
-                document.getElementById('system-status').textContent = 'NORMAL';
-                document.getElementById('status-indicator').className = 'status-indicator normal';
-                document.getElementById('shield-icon').className = 'fa-solid fa-shield-check';
-                document.getElementById('status-card').classList.remove('danger');
-                document.getElementById('fuel-card').classList.remove('danger');
+    function addLog(text, type='info') {
+        const feed = document.getElementById('log-feed');
+        const div = document.createElement('div');
+        div.className=`log-item ${type}`;
+        const t = new Date().toTimeString().slice(0,8);
+        div.innerHTML=`<div class="log-dot"></div><div><div class="log-text">${text}</div><div class="log-time">${t}</div></div>`;
+        feed.insertBefore(div,feed.firstChild);
+        while(feed.children.length>30)feed.lastChild.remove();
+    }
 
-                if (prevLeakState === true) {
-                    addLog('Fuel leak alert cleared', 'warn');
-                }
+    function setGauge(cid, vid, val, min, max) {
+        const pct=Math.min(Math.max((val-min)/(max-min),0),1);
+        const circ=169.6;
+        const el=document.getElementById(cid);
+        if(el) el.style.strokeDashoffset=circ-pct*circ;
+        const ve=document.getElementById(vid);
+        if(ve) ve.textContent=val;
+    }
+
+    let prevLeak=null;
+
+    onValue(ref(db,'Vehicle'), snap => {
+        const d=snap.val();
+        if(!d) return;
+        dataCount++;
+        document.getElementById('data-count').textContent=dataCount;
+        const now=new Date().toTimeString().slice(0,8);
+        document.getElementById('last-update').textContent=now;
+        document.getElementById('last-check').textContent=now;
+
+        // Connection
+        const cb=document.getElementById('conn-badge');
+        cb.className='conn-badge live';
+        document.getElementById('conn-label').textContent='LIVE';
+
+        // Temp
+        const temp=parseFloat(d.EngineTemp);
+        document.getElementById('engine-temp').innerHTML=`${temp}<span class="metric-unit">°C</span>`;
+        document.getElementById('temp-bar').style.width=Math.min(temp/120*100,100)+'%';
+        document.getElementById('temp-status').textContent=temp>95?'▲ HIGH':temp<40?'▼ LOW':'◆ OK';
+        setGauge('g-temp','gv-temp',temp,0,120);
+        sparkData.temp.push(temp);
+        if(sparkData.temp.length>MAX_SP)sparkData.temp.shift();
+        drawSpark('temp-spark',sparkData.temp,'#ff6b35');
+
+        // Battery
+        const batt=parseFloat(d.BatteryVolts);
+        document.getElementById('battery-volts').innerHTML=`${batt}<span class="metric-unit">V</span>`;
+        document.getElementById('battery-bar').style.width=Math.min((batt-11)/3*100,100)+'%';
+        document.getElementById('battery-status').textContent=batt<11.5?'▼ LOW':'◆ OK';
+        setGauge('g-batt','gv-batt',batt,10,15);
+        sparkData.battery.push(batt);
+        if(sparkData.battery.length>MAX_SP)sparkData.battery.shift();
+        drawSpark('battery-spark',sparkData.battery,'#00ffd4');
+
+        // Fuel
+        const fuel=parseFloat(d.FuelDist_cm);
+        document.getElementById('fuel-dist').innerHTML=`${fuel}<span class="metric-unit">cm</span>`;
+        document.getElementById('fuel-bar').style.width=Math.min(fuel/50*100,100)+'%';
+        document.getElementById('fuel-status').textContent=fuel<5?'▲ ALERT':'◆ OK';
+        setGauge('g-fuel','gv-fuel',fuel,0,50);
+        sparkData.fuel.push(fuel);
+        if(sparkData.fuel.length>MAX_SP)sparkData.fuel.shift();
+        drawSpark('fuel-spark',sparkData.fuel,'#ffd60a');
+
+        // Leak
+        if(d.FuelLeakAlert===true){
+            document.getElementById('alert-banner').classList.add('visible');
+            document.getElementById('alert-time').textContent=now;
+            document.getElementById('system-status').textContent='LEAK DETECTED';
+            document.getElementById('status-indicator').className='status-pill leak';
+            document.getElementById('shield-icon').className='fa-solid fa-triangle-exclamation';
+            document.getElementById('status-card').classList.add('danger');
+            document.getElementById('fuel-card').classList.add('danger');
+            if(prevLeak!==true){
+                alertCount++;
+                document.getElementById('alert-count').textContent=alertCount;
+                addLog('⚠ FUEL LEAK — abnormal sensor reading','error');
+                toast('FUEL LEAK','Immediate inspection required','error');
             }
-            prevLeakState = data.FuelLeakAlert;
-
-            // GPS
-            if (data.GPS && data.GPS.Lat !== 0 && data.GPS.Lng !== 0) {
-                const lat = data.GPS.Lat;
-                const lng = data.GPS.Lng;
-                const newLatLng = new L.LatLng(lat, lng);
-                vehicleMarker.setLatLng(newLatLng);
-                vehicleMarker.setPopupContent(`<b>Vehicle VH-0042</b><br>Lat: ${lat.toFixed(5)}<br>Lng: ${lng.toFixed(5)}`);
-                document.getElementById('map-coords').textContent = `${lat.toFixed(5)}° N, ${lng.toFixed(5)}° E`;
-                document.getElementById('gps-signal').textContent = 'ACTIVE';
-                document.getElementById('gps-signal').style.color = 'var(--accent-green)';
-
-                if (firstLocationUpdate) {
-                    map.setView(newLatLng, 16);
-                    firstLocationUpdate = false;
-                    addLog(`GPS lock acquired: ${lat.toFixed(4)}, ${lng.toFixed(4)}`, 'info');
-                }
-            } else {
-                document.getElementById('gps-signal').textContent = 'NO SIGNAL';
-                document.getElementById('gps-signal').style.color = 'var(--accent-yellow)';
+        } else {
+            document.getElementById('alert-banner').classList.remove('visible');
+            document.getElementById('system-status').textContent='NORMAL';
+            document.getElementById('status-indicator').className='status-pill normal';
+            document.getElementById('shield-icon').className='fa-solid fa-shield-check';
+            document.getElementById('status-card').classList.remove('danger');
+            document.getElementById('fuel-card').classList.remove('danger');
+            if(prevLeak===true){
+                addLog('Fuel leak cleared — system normal','warn');
+                toast('Alert Cleared','System returned to normal','warn');
             }
+        }
+        prevLeak=d.FuelLeakAlert;
 
-            // Periodic log
-            if (dataCount % 5 === 0) {
-                addLog(`Telemetry sync — Temp:${temp}°C Batt:${batt}V Fuel:${fuel}cm`, 'info');
+        // GPS
+        if(d.GPS&&d.GPS.Lat!==0&&d.GPS.Lng!==0){
+            const lat=d.GPS.Lat,lng=d.GPS.Lng;
+            marker.setLatLng([lat,lng]);
+            marker.setPopupContent(`<b style="color:#00c3ff">VH-0042</b><br><span style="font-family:monospace;font-size:11px">Lat:${lat.toFixed(5)}<br>Lng:${lng.toFixed(5)}</span>`);
+            document.getElementById('map-coords').textContent=`${lat.toFixed(5)}°N  ${lng.toFixed(5)}°E`;
+            document.getElementById('gps-signal').textContent='ACTIVE';
+            document.getElementById('gps-signal').style.color='var(--accent-green)';
+            if(firstLoc){
+                map.setView([lat,lng],16);
+                firstLoc=false;
+                addLog(`GPS lock — ${lat.toFixed(4)}, ${lng.toFixed(4)}`,'info');
+                toast('GPS Lock','Position acquired','info');
             }
+        } else {
+            document.getElementById('gps-signal').textContent='NO SIGNAL';
+            document.getElementById('gps-signal').style.color='var(--accent-yellow)';
+        }
+        if(dataCount%8===0)addLog(`Sync #${dataCount} — T:${temp}°C B:${batt}V F:${fuel}cm`,'info');
 
-        }, (error) => {
-            const badge = document.getElementById('connection-badge');
-            badge.className = 'connection-badge offline';
-            document.getElementById('connection-label').textContent = 'OFFLINE';
-            document.getElementById('gps-signal').textContent = 'UNKNOWN';
-            document.getElementById('gps-signal').style.color = 'var(--text-muted)';
-            addLog(`Connection error: ${error.name}`, 'error');
-        });
-    </script>
+    }, err => {
+        document.getElementById('conn-badge').className='conn-badge offline';
+        document.getElementById('conn-label').textContent='OFFLINE';
+        document.getElementById('gps-signal').textContent='UNKNOWN';
+        document.getElementById('gps-signal').style.color='var(--text-muted)';
+        addLog(`Error: ${err.name}`,'error');
+        toast('Disconnected',err.name,'error');
+    });
+</script>
 </body>
 </html>
